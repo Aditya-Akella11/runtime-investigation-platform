@@ -1,47 +1,77 @@
 # Runtime Investigation Platform
 
-This repository contains the initial foundation for a Runtime Investigation Platform designed to let engineers add temporary runtime instrumentation to production systems without changing source code or deploying a new version.
+A .NET-first, investigation-first platform for adding temporary, auditable
+runtime probes to production systems without changing source code or deploying
+a new version — collecting the runtime evidence existing telemetry does not
+contain, then removing the instrumentation automatically.
 
-## Product Focus
+This is not another observability, logging, or monitoring platform. It
+complements tools like Datadog/Dynatrace/OpenTelemetry by creating missing
+runtime evidence on demand. The intended technical moat is the runtime agent
+and its safety system (redaction, bounded overhead, local limits, automatic
+cleanup, audit), not the UI or API framework.
 
-This is not another observability, logging, or monitoring platform. It is an investigation-first platform focused on:
+## Current state (honest, as of Sprint 9 + revive pass, Dec 2026)
 
-- creating investigations from production issues
-- creating temporary runtime probes
-- collecting runtime evidence safely
-- finding root cause quickly
-- removing instrumentation automatically after use
+**Built and working**
+- ASP.NET Core modular monolith (Domain/Application/Infrastructure/API),
+  Angular UI, MongoDB persistence, JWT auth, Docker Compose, CI.
+- Investigation + probe lifecycle: create, template instantiation, approval
+  workflow (Draft → PendingApproval → Active/Rejected), activate, evidence,
+  deactivate/expire, audit trail.
+- Advanced probe models: log, snapshot, metric, condition evaluation.
+- Multi-tenancy + RBAC (Admin / Investigator / Viewer).
+- Investigation templates with three built-in scenarios, idempotent demo seed,
+  one-command demo startup (see `DEMO.md`).
 
-The MVP is demo-first: a controlled payment application with intentional defects proves the complete workflow before the real .NET agent is built.
+**Simulated (labelled as such in API and UI)**
+- Probe activation and evidence capture run through a mock agent
+  (`MockAgentProbeDispatcher`, `demo/MockAgent`). Evidence carries
+  `source: "simulated"` everywhere it is shown. This proves the workflow,
+  not runtime instrumentation.
 
-## Architecture First Approach
+**Not built yet**
+- The real runtime agent. `CorProfilerCallback` is a managed skeleton; nothing
+  instruments another process. Tracked in issues #10–#13 (startup-hook agent,
+  real probes, in-agent safety), #18 (native CLR profiler POC, gated on
+  design-partner validation), #19–#20 (language-neutral protocol, Python agent).
+- Kubernetes/Helm, analytics, self-service signup, billing — deferred until
+  real instrumentation is proven.
 
-The implementation must stay aligned with the architectural documents in the documentation/ folder. Those documents are the single source of truth and should not be changed without explicit approval.
+## Run the demo
 
-## Project Structure
+```bash
+./scripts/demo.sh
+```
 
-- documentation/ - architectural and governance documents
-- frontend/ - Angular client application
-- backend/ - ASP.NET Core API and modular monolith services
-- runtime/ - runtime instrumentation and probe components
-- providers/ - provider integration adapters
-- agents/ - future and current runtime agent assets
-- infrastructure/ - deployment and environment assets
-- scripts/ - automation scripts
-- tests/ - automated tests
-- demo/ - controlled demo applications and scenarios
+UI at `http://localhost:4200`, API at `http://localhost:5000`.
+Demo credentials and details: `DEMO.md`. Demo auth is a stub for the demo
+only — never protect real data with it.
 
-## Architectural Documents
+## Configuration
 
-- documentation/01_PRODUCT_VISION.md
-- documentation/02_SYSTEM_ARCHITECTURE.md
-- documentation/03_TECH_STACK_AND_STANDARDS.md
-- documentation/04_DEVELOPMENT_GUIDELINES.md
-- documentation/05_PROJECT_ROADMAP.md
-- documentation/06_EPIC_1_IMPLEMENTATION_TRACKER.md
+| Setting | How |
+|---|---|
+| JWT signing key | `Jwt__SigningKey` env var (required outside Development, ≥32 chars; known dev keys are rejected) |
+| MongoDB | `MongoDb__ConnectionString` env var (required outside Development) |
+| CORS origins | `Cors__AllowedOrigins__0`, `__1`, ... (default `http://localhost:4200`) |
+| Demo seed | `Demo__Seed=true` (idempotent) |
+| Frontend API URL | Runtime `frontend/public/config.js` (`window.__RIP_CONFIG__.apiBaseUrl`), falling back to the build-time default in `frontend/src/environments/environment.ts` |
 
-## Current Development Direction
+No secrets are committed. Hosted-demo deployment: `documentation/HOSTED_DEMO.md`.
 
-The immediate goal is to prove the complete probe lifecycle with a mock agent and a controlled demo Payment API: create, persist, dispatch, activate, collect evidence, audit, and expire. The first production runtime agent will target .NET and a narrow set of probes. Java, Python, and Node are deferred until the .NET workflow is safe, measurable, and validated with users.
+## Project structure
 
-The runtime agent - not Angular, MongoDB, or the API framework - is the intended technical moat. For MVP validation, the user experience is proven first through a controlled demo Payment API and a mock agent. See the architecture and roadmap documents for the safety constraints and staged delivery plan.
+- `backend/` — ASP.NET Core API, application/domain/infrastructure, RuntimeAgent, tests
+- `frontend/` — Angular client
+- `demo/` — controlled demo apps (PaymentApi, MockAgent, SimpleApp)
+- `documentation/` — vision, architecture, roadmap, sprint docs, audits
+- `scripts/` — demo startup
+
+## Documents
+
+- `documentation/01_PRODUCT_VISION.md` — why this exists, wedge, principles
+- `documentation/02_SYSTEM_ARCHITECTURE.md`
+- `documentation/05_PROJECT_ROADMAP.md` — current phase and decision gates
+- `documentation/REVIVE_AUDIT_2026-12-18.md` — verified baseline audit
+- `DEMO.md` — demo startup and credentials
