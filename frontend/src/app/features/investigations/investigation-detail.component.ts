@@ -1,8 +1,8 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { InvestigationService, InvestigationItem, ProbeItem, ProbeResultItem } from '../../core/investigation.service';
+import { InvestigationService, InvestigationItem, ProbeItem, ProbeResultItem, AuditEntryItem, ProbeMetricsItem } from '../../core/investigation.service';
 
 @Component({
   selector: 'app-investigation-detail',
@@ -96,7 +96,7 @@ import { InvestigationService, InvestigationItem, ProbeItem, ProbeResultItem } f
                 </td>
                 <td><span class="type-badge">{{ probe.type }}</span></td>
                 <td><span class="status-badge" [attr.data-status]="probe.status">{{ probe.status }}</span></td>
-                <td>{{ probe.expiresAt | date:'shortTime' }}</td>
+                <td>{{ probe.expiresAt | date:'shortTime' }}<div class="sub-text" *ngIf="probe.status === 'Active'">expires in {{ countdown(probe.expiresAt) }}</div></td>
                 <td class="actions-cell">
                   <button *ngIf="probe.status === 'Pending' || probe.status === 'Draft'" class="btn btn-sm btn-success" (click)="activateProbe(probe.id)">
                     Activate
@@ -138,6 +138,41 @@ import { InvestigationService, InvestigationItem, ProbeItem, ProbeResultItem } f
           </div>
           <ng-template #noResultsTpl>
             <p class="empty-state">No execution evidence captured yet.</p>
+          </ng-template>
+        </section>
+
+        <!-- Safety panel: overhead + redaction, simulated until real agent -->
+        <section class="card safety-section" *ngIf="selectedProbeId">
+          <div class="card-header">
+            <h2>Safety &amp; Overhead <span class="source-badge" [attr.data-source]="metrics?.source || 'simulated'">{{ (metrics?.source || 'simulated') | uppercase }}</span></h2>
+          </div>
+          <p class="hint" *ngIf="(metrics?.source || 'simulated') === 'simulated'">
+            Simulated values from the mock agent — not measured instrumentation overhead.
+          </p>
+          <div class="meta" *ngIf="metrics">
+            <span>Captures: <strong>{{ metrics.callCount }}</strong></span>
+            <span>Avg duration: <strong>{{ metrics.averageDurationMs | number:'1.0-0' }} ms</strong></span>
+            <span>Exceptions: <strong>{{ metrics.exceptionCount }}</strong></span>
+            <span>Redaction: <strong>sensitive parameters redacted in-agent</strong></span>
+          </div>
+          <p class="empty-state" *ngIf="!metrics">Select a probe and capture evidence to see safety metrics.</p>
+        </section>
+
+        <!-- Audit timeline -->
+        <section class="card audit-section">
+          <div class="card-header">
+            <h2>Audit Timeline ({{ audit.length }})</h2>
+            <button class="btn btn-sm btn-outline" (click)="loadAudit()">Refresh</button>
+          </div>
+          <ol class="audit-list" *ngIf="audit.length > 0; else noAuditTpl">
+            <li *ngFor="let entry of audit">
+              <span class="audit-event">{{ entry.eventType }}</span>
+              <span class="audit-message">{{ entry.message }}</span>
+              <span class="audit-time">{{ entry.createdAt | date:'mediumTime' }}</span>
+            </li>
+          </ol>
+          <ng-template #noAuditTpl>
+            <p class="empty-state">No audit entries yet for this investigation.</p>
           </ng-template>
         </section>
       </div>
@@ -188,11 +223,17 @@ import { InvestigationService, InvestigationItem, ProbeItem, ProbeResultItem } f
     .result-args pre { margin: 0.5rem 0 0 0; font-size: 0.75rem; background: #0f172a; color: #38bdf8; padding: 0.5rem; border-radius: 4px; }
     .source-badge { font-size: .65rem; font-weight: 700; padding: .15rem .5rem; border-radius: 9999px; background: #fef9c3; color: #854d0e; }
     .source-badge[data-source="real"] { background: #dcfce7; color: #166534; }
+    .hint { color: #b45309; font-size: .8125rem; }
+    .audit-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+    .audit-list li { display: flex; gap: .75rem; align-items: baseline; font-size: .8125rem; border-left: 3px solid #cbd5e1; padding-left: .75rem; }
+    .audit-event { font-weight: 700; color: #1e293b; white-space: nowrap; }
+    .audit-message { color: #475569; flex: 1; }
+    .audit-time { color: #94a3b8; white-space: nowrap; }
     .empty-state { color: #94a3b8; font-style: italic; text-align: center; padding: 2rem; }
     .loading-state { text-align: center; padding: 4rem; color: #64748b; }
   `]
 })
-export class InvestigationDetailComponent implements OnInit {
+export class InvestigationDetailComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly investigationService = inject(InvestigationService);
 
@@ -200,6 +241,10 @@ export class InvestigationDetailComponent implements OnInit {
   probes: ProbeItem[] = [];
   selectedProbeId: string | null = null;
   results: ProbeResultItem[] = [];
+  audit: AuditEntryItem[] = [];
+  metrics: ProbeMetricsItem | null = null;
+  now = Date.now();
+  private countdownTimer: ReturnType<typeof setInterval> | null = null;
   showAddProbeForm = false;
 
   newProbe = {
@@ -215,6 +260,37 @@ export class InvestigationDetailComponent implements OnInit {
     if (id) {
       this.loadInvestigation(id);
     }
+    this.countdownTimer = setInterval(() => this.now = Date.now(), 1000);
+  }
+
+  ngOnDestroy(): void {
+    if (this.countdownTimer) {
+      clearInterval(this.countdownTimer);
+    }
+  }
+
+  countdown(expiresAt: string): string {
+    const remainingMs = new Date(expiresAt).getTime() - this.now;
+    if (remainingMs <= 0) {
+      return 'expired';
+    }
+    const totalSeconds = Math.floor(remainingMs / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
+  }
+
+  loadAudit(): void {
+    if (!this.investigation) return;
+    const investigationId = this.investigation.id;
+    const probeIds = this.probes.map(p => p.id);
+    this.investigationService.getAudit().subscribe({
+      next: entries => {
+        this.audit = entries.filter(e =>
+          e.subjectId === investigationId || probeIds.includes(e.subjectId));
+      },
+      error: () => this.audit = []
+    });
   }
 
   loadInvestigation(id: string): void {
@@ -240,7 +316,7 @@ export class InvestigationDetailComponent implements OnInit {
 
   loadProbes(investigationId: string): void {
     this.investigationService.getProbes(investigationId).subscribe({
-      next: p => this.probes = p,
+      next: p => { this.probes = p; this.loadAudit(); },
       error: () => this.probes = []
     });
   }
@@ -282,6 +358,11 @@ export class InvestigationDetailComponent implements OnInit {
   viewResults(probeId: string): void {
     this.selectedProbeId = probeId;
     this.refreshResults();
+    this.investigationService.getProbeMetrics(probeId).subscribe({
+      next: m => this.metrics = m,
+      error: () => this.metrics = null
+    });
+    this.loadAudit();
   }
 
   refreshResults(): void {
