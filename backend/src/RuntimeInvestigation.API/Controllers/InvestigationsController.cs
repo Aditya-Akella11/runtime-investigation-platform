@@ -4,6 +4,7 @@ using RuntimeInvestigation.Application.Features.Investigations;
 
 using RuntimeInvestigation.Application.Features.Approval;
 using RuntimeInvestigation.Application.Features.Templates;
+using RuntimeInvestigation.API.Services;
 
 namespace RuntimeInvestigation.API.Controllers;
 
@@ -15,15 +16,18 @@ public sealed class InvestigationsController : ControllerBase
     private readonly InvestigationService _service;
     private readonly ApprovalService? _approvalService;
     private readonly TemplateService? _templateService;
+    private readonly AuditLog? _audit;
 
     public InvestigationsController(
         InvestigationService service,
         ApprovalService? approvalService = null,
-        TemplateService? templateService = null)
+        TemplateService? templateService = null,
+        AuditLog? audit = null)
     {
         _service = service;
         _approvalService = approvalService;
         _templateService = templateService;
+        _audit = audit;
     }
 
     [HttpGet]
@@ -129,6 +133,7 @@ public sealed class InvestigationsController : ControllerBase
         {
             return BadRequest(new { error = result.Error?.Message });
         }
+        _audit?.Record("InvestigationSubmittedForApproval", id, "Investigation submitted for approval.");
         return Ok(result.Value);
     }
 
@@ -143,6 +148,7 @@ public sealed class InvestigationsController : ControllerBase
             if (result.Error?.Code == "NotFound") return NotFound(new { error = result.Error.Message });
             return BadRequest(new { error = result.Error?.Message });
         }
+        _audit?.Record("InvestigationApproved", id, $"Investigation approved by {result.Value!.ApprovedBy ?? "admin"}.");
         return Ok(result.Value);
     }
 
@@ -169,6 +175,8 @@ public sealed class InvestigationsController : ControllerBase
         {
             return BadRequest(new { error = result.Error?.Message });
         }
+        _audit?.Record("InvestigationCreatedFromTemplate", result.Value!.Investigation.Id,
+            $"Investigation '{result.Value.Investigation.Title}' created from template {command.TemplateId} with {result.Value.Probes.Count} probe(s).");
         return Ok(result.Value);
     }
 }
