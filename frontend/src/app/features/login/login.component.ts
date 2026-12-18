@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
+import { apiBaseUrl } from '../../core/api-config';
 
 @Component({
   selector: 'app-login',
@@ -28,7 +29,7 @@ export class LoginComponent {
   error = '';
 
   login(): void {
-    this.http.post<{ accessToken: string }>('http://localhost:5000/api/auth/token', {
+    this.http.post<{ accessToken: string }>(`${apiBaseUrl()}/auth/token`, {
       username: this.username,
       password: this.password
     }).subscribe({
