@@ -125,7 +125,7 @@ import { InvestigationService, InvestigationItem, ProbeItem, ProbeResultItem } f
           <div class="results-list" *ngIf="results.length > 0; else noResultsTpl">
             <div class="result-item" *ngFor="let res of results">
               <div class="result-header">
-                <span class="result-method">{{ res.methodName }}</span>
+                <span class="result-method">{{ res.methodName }} <span class="source-badge" [attr.data-source]="res.source || 'simulated'">{{ (res.source || 'simulated') | uppercase }}</span></span>
                 <span class="result-time">{{ res.capturedAtUtc | date:'mediumTime' }}</span>
               </div>
               <div class="result-args">
@@ -186,6 +186,8 @@ import { InvestigationService, InvestigationItem, ProbeItem, ProbeResultItem } f
     .result-item { background: #f8fafc; border-left: 3px solid #3b82f6; padding: 0.75rem; border-radius: 4px; }
     .result-header { display: flex; justify-content: space-between; font-size: 0.8125rem; font-weight: 600; }
     .result-args pre { margin: 0.5rem 0 0 0; font-size: 0.75rem; background: #0f172a; color: #38bdf8; padding: 0.5rem; border-radius: 4px; }
+    .source-badge { font-size: .65rem; font-weight: 700; padding: .15rem .5rem; border-radius: 9999px; background: #fef9c3; color: #854d0e; }
+    .source-badge[data-source="real"] { background: #dcfce7; color: #166534; }
     .empty-state { color: #94a3b8; font-style: italic; text-align: center; padding: 2rem; }
     .loading-state { text-align: center; padding: 4rem; color: #64748b; }
   `]

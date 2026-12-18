@@ -39,6 +39,8 @@ export interface ProbeResultItem {
   returnValue?: string;
   durationMs: number;
   capturedAtUtc: string;
+  /** "simulated" (mock/demo) or "real" (runtime agent). */
+  source?: string;
 }
 
 @Injectable({ providedIn: 'root' })

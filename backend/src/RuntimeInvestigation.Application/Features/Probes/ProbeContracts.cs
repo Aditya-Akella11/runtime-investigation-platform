@@ -44,7 +44,8 @@ public sealed record ProbeDto(
 public sealed record SnapshotData(
     string ProbeId,
     DateTime CapturedAt,
-    IReadOnlyDictionary<string, string?> Variables);
+    IReadOnlyDictionary<string, string?> Variables,
+    string Source = EvidenceSource.Simulated);
 
 public sealed record MetricData(
     string ProbeId,
@@ -52,7 +53,8 @@ public sealed record MetricData(
     long TotalDurationMs,
     long ExceptionCount,
     double AverageDurationMs,
-    DateTime LastUpdated);
+    DateTime LastUpdated,
+    string Source = EvidenceSource.Simulated);
 
 public sealed record ProbeResultDto(
     string Id,

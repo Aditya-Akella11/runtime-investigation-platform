@@ -160,6 +160,6 @@ public sealed class DemoWorkflowStore
 
 public sealed record InvestigationRecord(string Id, string Title, string Application, string Environment, string Description, string Status, DateTimeOffset CreatedAt);
 public sealed record RuntimeProbeRecord(string Id, string InvestigationId, string Application, string ProbeType, string TargetClass, string TargetMethod, string Condition, int DurationMinutes, string Status, DateTimeOffset CreatedAt);
-public sealed record EvidenceRecord(string Id, string ProbeId, string Application, string TargetClass, string TargetMethod, string Payload, DateTimeOffset CapturedAt);
+public sealed record EvidenceRecord(string Id, string ProbeId, string Application, string TargetClass, string TargetMethod, string Payload, DateTimeOffset CapturedAt, string Source = "simulated");
 public sealed record AuditEntry(string Id, string EventType, string SubjectId, string Message, DateTimeOffset CreatedAt);
 public sealed record CreateProbeRequest(string InvestigationId, string Application, string ProbeType, string TargetClass, string TargetMethod, string Condition, int DurationMinutes);
