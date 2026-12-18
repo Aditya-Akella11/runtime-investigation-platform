@@ -12,6 +12,8 @@ services:
       - DisableHttpsRedirection=true
       - MongoDb__ConnectionString=mongodb://mongodb:27017
       - MongoDb__DatabaseName=runtime_investigation
+      - Demo__Seed=true
+      - Cors__AllowedOrigins__0=http://localhost:4200
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:5000/health/live || exit 1"]
       interval: 10s
@@ -19,7 +21,19 @@ services:
       retries: 3
       start_period: 5s
     depends_on:
-      mongodb:
+      payment-api:
+    build:
+      context: ./demo/PaymentApi
+    ports:
+      - "5001:5001"
+
+  mock-agent:
+    build:
+      context: ./demo/MockAgent
+    ports:
+      - "5002:5002"
+
+  mongodb:
         condition: service_healthy
 
   frontend:
@@ -34,6 +48,18 @@ services:
     depends_on:
       api:
         condition: service_healthy
+
+  payment-api:
+    build:
+      context: ./demo/PaymentApi
+    ports:
+      - "5001:5001"
+
+  mock-agent:
+    build:
+      context: ./demo/MockAgent
+    ports:
+      - "5002:5002"
 
   mongodb:
     image: mongo:7.0
