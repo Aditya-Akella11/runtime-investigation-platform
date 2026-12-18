@@ -50,14 +50,15 @@ public static class TemplateSeeder
     public static async Task SeedAsync(ITemplateRepository repository, CancellationToken cancellationToken = default)
     {
         var existing = await repository.GetAllAsync(cancellationToken);
-        if (existing.Count > 0)
-        {
-            return;
-        }
+        var existingNames = new System.Collections.Generic.HashSet<string>(
+            existing.Select(t => t.Name), System.StringComparer.OrdinalIgnoreCase);
 
         foreach (var template in GetDefaultTemplates())
         {
-            await repository.CreateAsync(template, cancellationToken);
+            if (!existingNames.Contains(template.Name))
+            {
+                await repository.CreateAsync(template, cancellationToken);
+            }
         }
     }
 }
