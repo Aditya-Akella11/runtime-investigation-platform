@@ -33,6 +33,8 @@ export interface Evidence {
   targetMethod: string;
   payload: string;
   capturedAt: string;
+  /** "simulated" (mock/demo) or "real" (runtime agent). */
+  source?: string;
 }
 
 export interface AuditEntry {
