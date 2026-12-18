@@ -14,7 +14,8 @@ public class ProbeResult
         IReadOnlyDictionary<string, string> arguments,
         string? returnValue,
         double durationMs,
-        DateTime capturedAtUtc)
+        DateTime capturedAtUtc,
+        string source = EvidenceSource.Simulated)
     {
         if (string.IsNullOrWhiteSpace(probeId)) throw new ArgumentException("ProbeId is required.", nameof(probeId));
         if (string.IsNullOrWhiteSpace(methodName)) throw new ArgumentException("MethodName is required.", nameof(methodName));
@@ -27,6 +28,7 @@ public class ProbeResult
         ReturnValue = returnValue;
         DurationMs = durationMs;
         CapturedAtUtc = capturedAtUtc == default ? DateTime.UtcNow : capturedAtUtc.ToUniversalTime();
+        Source = EvidenceSource.Normalize(source);
     }
 
     public string Id { get; private set; } = string.Empty;
@@ -37,4 +39,17 @@ public class ProbeResult
     public string? ReturnValue { get; private set; }
     public double DurationMs { get; private set; }
     public DateTime CapturedAtUtc { get; private set; }
+
+    /// <summary>"simulated" (mock/demo) or "real" (runtime agent). Defaults to
+    /// simulated so unlabelled evidence is never presented as real.</summary>
+    public string Source { get; private set; } = EvidenceSource.Simulated;
+}
+
+public static class EvidenceSource
+{
+    public const string Simulated = "simulated";
+    public const string Real = "real";
+
+    public static string Normalize(string? source) =>
+        string.Equals(source, Real, StringComparison.OrdinalIgnoreCase) ? Real : Simulated;
 }
