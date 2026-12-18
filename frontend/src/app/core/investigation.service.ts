@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { apiBaseUrl } from './api-config';
 
 export interface InvestigationItem {
   id: string;
@@ -43,7 +44,7 @@ export interface ProbeResultItem {
 @Injectable({ providedIn: 'root' })
 export class InvestigationService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'http://localhost:5000/api';
+  private readonly baseUrl = apiBaseUrl();
 
   getInvestigations(): Observable<InvestigationItem[]> {
     return this.http.get<InvestigationItem[]>(`${this.baseUrl}/investigations`);

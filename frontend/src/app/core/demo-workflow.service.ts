@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { apiBaseUrl } from './api-config';
 
 export interface Investigation {
   id: string;
@@ -45,7 +46,7 @@ export interface AuditEntry {
 @Injectable({ providedIn: 'root' })
 export class DemoWorkflowService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'http://localhost:5000/api/demoWorkflow';
+  private readonly baseUrl = `${apiBaseUrl()}/demoWorkflow`;
   private selectedInvestigationId = '';
 
   getInvestigations() {

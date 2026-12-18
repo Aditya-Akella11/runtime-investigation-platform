@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { apiBaseUrl } from './api-config';
 
 export interface ProbeTemplateDto {
   type: string;
@@ -27,7 +28,7 @@ export interface TemplateInstantiationResult {
 @Injectable({ providedIn: 'root' })
 export class TemplateService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'http://localhost:5000/api';
+  private readonly baseUrl = apiBaseUrl();
 
   getTemplates(): Observable<InvestigationTemplateDto[]> {
     return this.http.get<InvestigationTemplateDto[]>(`${this.baseUrl}/templates`);
