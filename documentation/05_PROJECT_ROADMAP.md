@@ -1,17 +1,26 @@
 # 05_PROJECT_ROADMAP
 
-## Current Phase
-Phase 1: validate the complete investigation workflow using a mock agent and a controlled demo Payment API.
+## Current Phase (updated 2026-12-18)
+Workflow/control plane built through Sprint 9 (templates, approval workflow,
+multi-tenancy + RBAC, advanced probe models) plus a revive pass (issues #1-#9:
+audit, env secrets, frontend API config, demo seed/startup, E2E workflow test,
+simulated-evidence labelling, hosted-demo preparation). Evidence is still
+**simulated** via a mock agent and labelled as such. Next phase is the real
+.NET startup-hook agent (issues #10-#13), then a design-partner decision gate
+before the native CLR profiler POC (#18). Python is the planned second runtime
+(#19-#20). Kubernetes/analytics/signup/billing remain deferred until real
+instrumentation is proven.
 
 ## Completed Foundation
 - Repository and architectural documentation
-- ASP.NET Core and Angular foundations
-- MongoDB and authentication foundations
-- Shared libraries and CI configuration
-- Applications vertical slice
-- Initial Investigation and RuntimeProbe domain models
+- ASP.NET Core modular monolith and Angular UI
+- MongoDB persistence, JWT auth, multi-tenancy + RBAC
+- Investigation/probe lifecycle, templates, approval workflow, audit trail
+- Advanced probe models (log/snapshot/metric/condition)
+- Demo PaymentApi/MockAgent, idempotent demo seed, one-command demo startup
+- CI, Docker Compose, end-to-end workflow test
 
-These foundations are implementation progress, not proof of product-market fit or runtime feasibility.
+These foundations are implementation progress, not proof of product-market fit or runtime feasibility. The runtime agent moat is not yet proven: `CorProfilerCallback` is a skeleton and nothing instruments another process.
 
 ## Phase 1 - Workflow Validation
 Build the complete product loop without runtime instrumentation:
