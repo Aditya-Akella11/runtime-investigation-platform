@@ -30,6 +30,25 @@ export interface ProbeItem {
   expiresAt: string;
 }
 
+export interface AuditEntryItem {
+  sequence: number;
+  id: string;
+  eventType: string;
+  subjectId: string;
+  message: string;
+  createdAt: string;
+}
+
+export interface ProbeMetricsItem {
+  probeId: string;
+  callCount: number;
+  totalDurationMs: number;
+  exceptionCount: number;
+  averageDurationMs: number;
+  lastUpdated: string;
+  source?: string;
+}
+
 export interface ProbeResultItem {
   id: string;
   probeId: string;
@@ -90,6 +109,15 @@ export class InvestigationService {
 
   rejectInvestigation(id: string, reason: string, adminId?: string): Observable<InvestigationItem> {
     return this.http.post<InvestigationItem>(`${this.baseUrl}/investigations/${id}/reject`, { reason, adminId });
+  }
+
+  getAudit(subjectId?: string): Observable<AuditEntryItem[]> {
+    const query = subjectId ? `?subjectId=${encodeURIComponent(subjectId)}` : '';
+    return this.http.get<AuditEntryItem[]>(`${this.baseUrl}/audit${query}`);
+  }
+
+  getProbeMetrics(probeId: string): Observable<ProbeMetricsItem> {
+    return this.http.get<ProbeMetricsItem>(`${this.baseUrl}/probes/${probeId}/metrics`);
   }
 
   createFromTemplate(payload: { templateId: string; applicationId: string; title?: string; description?: string }): Observable<any> {
