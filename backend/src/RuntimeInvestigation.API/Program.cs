@@ -26,11 +26,20 @@ builder.Services.AddScoped<IUserRepository, MongoUserRepository>();
 builder.Services.AddScoped<RuntimeInvestigation.Application.Features.Templates.ITemplateRepository, MongoTemplateRepository>();
 builder.Services.AddSingleton<DemoWorkflowStore>();
 
-builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
-builder.Services.AddSingleton(resolver => resolver.GetRequiredService<Microsoft.Extensions.Options.IOptions<JwtSettings>>().Value);
 
 var jwtSettings = builder.Configuration.GetSection("Jwt").Get<JwtSettings>() ?? new JwtSettings();
+jwtSettings.SigningKey = JwtSettings.ResolveSigningKey(
+    jwtSettings.SigningKey, builder.Environment.IsDevelopment());
+builder.Services.AddSingleton(jwtSettings);
 var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.SigningKey));
+
+var mongoConnection = builder.Configuration["MongoDb:ConnectionString"];
+if (string.IsNullOrWhiteSpace(mongoConnection) && !builder.Environment.IsDevelopment())
+{
+    throw new InvalidOperationException(
+        "MongoDb:ConnectionString is not configured. Set the MongoDb__ConnectionString " +
+        "environment variable outside Development.");
+}
 
 builder.Services.AddAuthentication(options =>
 {
