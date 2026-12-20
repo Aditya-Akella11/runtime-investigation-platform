@@ -75,12 +75,16 @@ public class ApiToAgentIntegrationTests : IClassFixture<WebApplicationFactory<Pr
         Assert.True(evidenceResponse.IsSuccessStatusCode);
 
         // 5. Query Probe Results
+        // Activation via the mock dispatcher auto-captures one simulated
+        // evidence record (issue #5), so results contain that record plus
+        // the ingested corr-1 record above.
         var resultsResponse = await client.GetAsync($"/api/probes/{probe.Id}/results");
         Assert.True(resultsResponse.IsSuccessStatusCode);
         var results = await resultsResponse.Content.ReadFromJsonAsync<IReadOnlyList<ProbeResultDto>>();
         Assert.NotNull(results);
-        Assert.Single(results!);
-        Assert.Equal("corr-1", results![0].CorrelationId);
+        Assert.Equal(2, results!.Count);
+        Assert.Contains(results, r => r.CorrelationId == "corr-1");
+        Assert.All(results, r => Assert.Equal("simulated", r.Source));
 
         // 6. Deactivate Probe
         var deactResponse = await client.PostAsync($"/api/probes/{probe.Id}/deactivate?reason=InvestigationFinished", null);
