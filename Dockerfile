@@ -16,5 +16,5 @@ FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
 WORKDIR /app
 COPY --from=build /app/publish ./
 EXPOSE 5000
-ENV ASPNETCORE_URLS=http://+:5000
-ENTRYPOINT ["dotnet", "RuntimeInvestigation.API.dll"]
+# Render (and similar hosts) inject $PORT; local compose keeps 5000.
+ENTRYPOINT ["sh", "-c", "ASPNETCORE_URLS=http://+:${PORT:-5000} dotnet RuntimeInvestigation.API.dll"]
