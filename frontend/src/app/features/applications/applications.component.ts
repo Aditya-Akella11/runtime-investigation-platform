@@ -2,6 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpClientModule } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { apiBaseUrl } from '../../core/api-config';
 
 @Component({
   selector: 'app-applications',
@@ -42,7 +43,7 @@ import { FormsModule } from '@angular/forms';
 })
 export class ApplicationsComponent implements OnInit {
   private http = inject(HttpClient);
-  private readonly apiUrl = 'http://localhost:5000/api/applications';
+  private readonly apiUrl = `${apiBaseUrl()}/applications`;
   applications: Array<{ id: string; name: string; description?: string; createdAt: string }> = [];
   name = '';
   description = '';
