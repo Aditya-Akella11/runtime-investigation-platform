@@ -35,6 +35,7 @@ builder.Services.AddScoped<IProbeResultRepository, MongoProbeResultRepository>()
 builder.Services.AddScoped<IUserRepository, MongoUserRepository>();
 builder.Services.AddScoped<RuntimeInvestigation.Application.Features.Templates.ITemplateRepository, MongoTemplateRepository>();
 builder.Services.AddSingleton<DemoWorkflowStore>();
+builder.Services.AddSingleton<AuditLog>();
 
 
 var jwtSettings = builder.Configuration.GetSection("Jwt").Get<JwtSettings>() ?? new JwtSettings();

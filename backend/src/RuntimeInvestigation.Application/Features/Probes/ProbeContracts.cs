@@ -62,7 +62,8 @@ public sealed record ProbeResultDto(
     IReadOnlyDictionary<string, string> Arguments,
     string? ReturnValue,
     double DurationMs,
-    DateTime CapturedAtUtc)
+    DateTime CapturedAtUtc,
+    string Source = EvidenceSource.Simulated)
 {
     public static ProbeResultDto FromEntity(ProbeResult entity) =>
         new(
@@ -73,5 +74,6 @@ public sealed record ProbeResultDto(
             entity.Arguments,
             entity.ReturnValue,
             entity.DurationMs,
-            entity.CapturedAtUtc);
+            entity.CapturedAtUtc,
+            entity.Source);
 }
