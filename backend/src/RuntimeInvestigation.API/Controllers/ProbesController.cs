@@ -112,7 +112,8 @@ public sealed class ProbesController : ControllerBase
             r.Values,
             null,
             0.0,
-            r.CapturedAtUtc.UtcDateTime
+            r.CapturedAtUtc.UtcDateTime,
+            EvidenceSource.Normalize(r.Source)
         )).ToArray();
 
         await _resultRepository.AddRangeAsync(results, cancellationToken);
@@ -134,7 +135,8 @@ public sealed class ProbesController : ControllerBase
             latest?.CapturedAtUtc ?? DateTime.UtcNow,
             latest?.Arguments != null
                 ? latest.Arguments.ToDictionary(k => k.Key, v => (string?)v.Value)
-                : new Dictionary<string, string?>());
+                : new Dictionary<string, string?>(),
+            latest?.Source ?? EvidenceSource.Simulated);
 
         return Ok(snapshot);
     }
@@ -155,7 +157,8 @@ public sealed class ProbesController : ControllerBase
         double avgDurationMs = callCount == 0 ? 0 : (double)totalDurationMs / callCount;
         var lastUpdated = results.Count > 0 ? results.Max(r => r.CapturedAtUtc) : DateTime.UtcNow;
 
-        var metrics = new MetricData(id, callCount, totalDurationMs, exceptionCount, avgDurationMs, lastUpdated);
+        var metrics = new MetricData(id, callCount, totalDurationMs, exceptionCount, avgDurationMs, lastUpdated,
+            results.Any(r => r.Source == EvidenceSource.Real) ? EvidenceSource.Real : EvidenceSource.Simulated);
         return Ok(metrics);
     }
 }

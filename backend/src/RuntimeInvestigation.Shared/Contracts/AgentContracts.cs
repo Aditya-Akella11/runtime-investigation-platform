@@ -59,7 +59,9 @@ public sealed record ProbeEvidenceRecord(
     DateTimeOffset CapturedAtUtc,
     string ProtocolVersion,
     string? TargetClass = null,
-    string? TargetMethod = null);
+    string? TargetMethod = null,
+    // "simulated" unless a real runtime agent explicitly reports "real".
+    string Source = "simulated");
 
 public sealed record ProbeRemovalCommand(
     string ProbeId,

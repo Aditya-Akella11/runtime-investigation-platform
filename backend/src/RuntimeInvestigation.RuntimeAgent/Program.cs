@@ -112,7 +112,7 @@ app.MapPost("/simulate", (RuntimeInstrumentationSample sample, ProbeRedactionPol
         120m,
         amount => amount > 100m ? "Timeout" : "Success");
 
-    return Results.Ok(new { output });
+    return Results.Ok(new { output, source = "simulated", note = "Simulation aid only; not real instrumentation." });
 });
 
 app.Run();
