@@ -16,6 +16,16 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddHealthChecks();
 
+var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+    ?? new[] { "http://localhost:4200" };
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy => policy
+        .WithOrigins(corsOrigins)
+        .AllowAnyHeader()
+        .AllowAnyMethod());
+});
+
 builder.Services.Configure<MongoDbSettings>(builder.Configuration.GetSection("MongoDb"));
 builder.Services.AddSingleton(resolver => resolver.GetRequiredService<Microsoft.Extensions.Options.IOptions<MongoDbSettings>>().Value);
 builder.Services.AddScoped<IApplicationRepository, MongoApplicationRepository>();
@@ -76,22 +86,29 @@ builder.Services.AddHostedService<ProbeExpirationService>();
 
 var app = builder.Build();
 
-_ = Task.Run(async () =>
+// Demo seeding is opt-in (Demo__Seed=true, set by docker-compose / hosted demo).
+// Idempotent: safe on every startup. Retries briefly while MongoDB comes up.
+if (builder.Configuration.GetValue<bool>("Demo:Seed"))
 {
-    try
+    for (var attempt = 1; attempt <= 15; attempt++)
     {
-        using var scope = app.Services.CreateScope();
-        var templateRepo = scope.ServiceProvider.GetService<RuntimeInvestigation.Application.Features.Templates.ITemplateRepository>();
-        if (templateRepo != null)
+        try
         {
-            await RuntimeInvestigation.Infrastructure.Persistence.TemplateSeeder.SeedAsync(templateRepo);
+            using var scope = app.Services.CreateScope();
+            await RuntimeInvestigation.Infrastructure.Persistence.DemoSeeder.SeedAsync(
+                scope.ServiceProvider.GetRequiredService<RuntimeInvestigation.Application.Features.Users.IUserRepository>(),
+                scope.ServiceProvider.GetRequiredService<IApplicationRepository>(),
+                scope.ServiceProvider.GetRequiredService<RuntimeInvestigation.Application.Features.Templates.ITemplateRepository>());
+            app.Logger.LogInformation("Demo seed complete (tenant, demo users, PaymentApi, templates).");
+            break;
+        }
+        catch (Exception ex) when (attempt < 15)
+        {
+            app.Logger.LogWarning("Demo seed attempt {Attempt} failed ({Message}); retrying...", attempt, ex.Message);
+            await Task.Delay(TimeSpan.FromSeconds(2));
         }
     }
-    catch
-    {
-        // Safe fallback if database is unreachable during startup
-    }
-});
+}
 
 if (app.Environment.IsDevelopment())
 {
@@ -105,6 +122,7 @@ if (!disableHttpsRedirection)
     app.UseHttpsRedirection();
 }
 
+app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseMiddleware<RuntimeInvestigation.API.Middleware.TenantContextMiddleware>();
 app.UseAuthorization();
